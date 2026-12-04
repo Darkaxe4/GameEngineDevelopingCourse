@@ -43,6 +43,7 @@ local function ShiverSystem(it)
     end
 end
 
+
 local function BounceSystem(it)
     for pos, vel, plane, bounciness, ent in ecs.each(it) do
         local dotPos = plane.x * pos.x + plane.y * pos.y + plane.z * pos.z
@@ -60,9 +61,66 @@ local function BounceSystem(it)
     end
 end
 
+local MarkedToDestroy = ecs.lookup("MarkedToDestroy")
+
+local function DestroyTimerSystem(it)
+    for timer, ent in ecs.each(it) do
+        timer.value = timer.value - it.delta_time
+
+        if timer.value <= 0.0 then
+            ecs.add(ent, MarkedToDestroy)
+        end
+    end
+end
+
+local colliderList = {}
+
+local function ColliderListSystem(it)
+    for col, pos, ent in ecs.each(it) do
+        table.insert(colliderList, {col=col, pos=pos, ent=ent})
+    end
+end
+
+local function intersects(pos1, col1, pos2, col2)
+    local dx = pos1.x - pos2.x
+    local dy = pos1.y - pos2.y
+    local dz = pos1.z - pos2.z
+
+    local distanceSquared =
+        dx * dx +
+        dy * dy +
+        dz * dz
+
+    local radius =
+        col1.radius +
+        col2.radius
+
+    return distanceSquared <= radius * radius
+end
+
+local function CollisionSystem(it)
+	for col1, pos1, ent1 in ecs.each(it) do
+		for i = 1, #colliderList do
+            local colliderEntity = colliderList[i]
+            local ent2 = colliderEntity.ent
+            local col2 = colliderEntity.col
+            local pos2 = colliderEntity.pos
+			if ent1 ~= ent2 and intersects(pos1, col1, pos2, col2) then
+				pos1.y = 10
+                pos2.y = 10
+			end
+        end
+    end
+    colliderList = {}
+end
+				
+
+
 ecs.system(move, "Move", ecs.OnUpdate, "Position, Velocity")
 ecs.system(gravity, "grav", ecs.OnUpdate, "Position, Velocity, Gravity, BouncePlane")
 ecs.system(FrictionSystem, "FrictionSystem", ecs.OnUpdate, "Velocity, FrictionAmount")
 ecs.system(ShiverSystem, "ShiverSystem", ecs.OnUpdate, "Position, ShiverAmount")
 ecs.system(BounceSystem, "BounceSystem", ecs.OnUpdate, "Position, Velocity, BouncePlane, Bounciness")
-
+ecs.system(DestroyTimerSystem, "DestroyTimerSystem", ecs.OnUpdate, "DestroyTimer")
+ecs.system(ColliderListSystem, "ColliderListSystem", ecs.OnUpdate, "Collider, Position")
+ecs.system(CollisionSystem, "CollisionSystem", ecs.OnUpdate, "Collider, Position")
