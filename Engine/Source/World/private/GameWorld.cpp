@@ -1,5 +1,6 @@
 #include <GameWorld.h>
 #include <Parser/WorldParser.h>
+#include <AudioManager.h>
 
 namespace GameEngine::World
 {
@@ -76,15 +77,70 @@ namespace GameEngine::World
 				ecs_assert(!ret, ECS_INTERNAL_ERROR, NULL);
 			}
 		}
+		LoadLevelAudio();
 	}
 
 	void GameWorld::UnloadCurrentLevel()
 	{
+		UnloadLevelAudio();
+
 		for (const LevelObject& levelObject : m_CurrentLevel.value().GetLevelObjects())
 		{
 			flecs::entity entityToRemove = m_World.lookup(levelObject.GetName().c_str());
 
 			entityToRemove.destruct();
+		}
+	}
+	void GameWorld::LoadLevelAudio()
+	{
+		AudioSystem::AudioManager* audio =
+			AudioSystem::AudioManager::GetInstance();
+
+		if (!audio->IsInitialized())
+		{
+			return;
+		}
+
+		const Level& level = GetCurrentLevel();
+
+		const std::string& soundBank = level.GetSoundBank();
+		const std::string& ambient = level.GetAmbient();
+
+		if (!soundBank.empty())
+		{
+			m_SoundBankLoaded = audio->LoadBank(soundBank.c_str());
+
+			if (!m_SoundBankLoaded)
+			{
+				return;
+			}
+		}
+
+		if (!ambient.empty())
+		{
+			const std::string eventName = "play_" + ambient;
+
+			m_AmbientPlayingID = audio->PostEvent(eventName.c_str());
+		}
+	}
+	void GameWorld::UnloadLevelAudio()
+	{
+		AudioSystem::AudioManager* audio =
+			AudioSystem::AudioManager::GetInstance();
+
+		if (m_AmbientPlayingID != 0)
+		{
+			audio->Stop(m_AmbientPlayingID);
+			m_AmbientPlayingID = 0;
+		}
+
+		if (m_SoundBankLoaded)
+		{
+			const Level& level = GetCurrentLevel();
+
+			audio->UnloadBank(level.GetSoundBank().c_str());
+
+			m_SoundBankLoaded = false;
 		}
 	}
 }

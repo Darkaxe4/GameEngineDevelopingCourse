@@ -49,6 +49,7 @@ local function BounceSystem(it)
 		local dotVel = plane.x * vel.x + plane.y * vel.y + plane.z * vel.z
 		
 		if dotPos < plane.w then
+			Audio.PostEvent("entity_collided")
 			pos.x = pos.x - (dotPos - plane.w) * plane.x
 			pos.y = pos.y - (dotPos - plane.w) * plane.y
 			pos.z = pos.z - (dotPos - plane.w) * plane.z

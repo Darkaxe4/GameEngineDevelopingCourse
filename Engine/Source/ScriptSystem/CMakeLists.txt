@@ -66,6 +66,7 @@ target_include_directories(ScriptSystem
 )
 
 target_link_libraries(ScriptSystem PRIVATE
+	AudioSystem
 	Core
 	Math
 	RenderCore
