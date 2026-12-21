@@ -38,7 +38,7 @@ namespace GameEngine::AudioSystem
 
 		bool Start()
 		{
-			const Core::FileSystem::Path bankPath = Core::g_FileSystem->GetAudioPath("Banks") / "";
+			const Core::FileSystem::Path bankPath = Core::g_FileSystem->GetAudioPath("Banks");
 
 			AkMemSettings memorySettings;
 			AK::MemoryMgr::GetDefaultSettings(memorySettings);

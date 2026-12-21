@@ -4,6 +4,7 @@
 #include <World/export.h>
 
 #include <Level.h>
+#include <AudioManager.h>
 
 namespace GameEngine::World
 {
@@ -32,7 +33,7 @@ namespace GameEngine::World
 
 		std::optional<Level> m_CurrentLevel = std::nullopt;
 
-		std::uint32_t m_AmbientPlayingID = 0;
+		AudioSystem::AudioManager::PlayingID m_AmbientPlayingID = 0;
 		bool m_SoundBankLoaded = false;
 
 		static GameWorld* m_Instance;
