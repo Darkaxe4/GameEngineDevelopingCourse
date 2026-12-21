@@ -85,6 +85,8 @@ namespace GameEngine::AudioSystem
 			}
 
 			g_MusicReady = Check(AK::MusicEngine::Init(nullptr));
+			assert(g_MusicReady && !"Could not initialize the Music Engine.");
+
 			AkBankID initBank = AK_INVALID_BANK_ID;
 			return g_MusicReady
 				&& Check(AK::SoundEngine::RegisterGameObj(g_AudioListener))
@@ -101,7 +103,7 @@ namespace GameEngine::AudioSystem
 			g_Initialized = Start();
 			if (!g_Initialized)
 			{
-				throw "Fatal: Could not initialize the Sound Engine.";
+				assert ( ! "Fatal: Could not initialize the Sound Engine.");
 				Shutdown();
 			}
 		}
