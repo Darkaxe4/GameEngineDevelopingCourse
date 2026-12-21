@@ -16,8 +16,11 @@ namespace GameEngine::AudioSystem
 {
 	namespace
 	{
-		constexpr AkGameObjectID g_AudioListener = 1;
-		constexpr AkGameObjectID g_AudioEmitter = 2;
+		struct AudioGameObject final
+		{
+			static constexpr AkGameObjectID Listener = 1;
+			static constexpr AkGameObjectID GlobalEmitter = 2;
+		};
 
 		CAkFilePackageLowLevelIODeferred g_IO;
 		std::unordered_map<std::string, AkBankID> g_Banks;
@@ -85,13 +88,13 @@ namespace GameEngine::AudioSystem
 			}
 
 			g_MusicReady = Check(AK::MusicEngine::Init(nullptr));
-			assert(g_MusicReady && !"Could not initialize the Music Engine.");
+			assert(g_MusicReady && "Could not initialize the Music Engine.");
 
 			AkBankID initBank = AK_INVALID_BANK_ID;
 			return g_MusicReady
-				&& Check(AK::SoundEngine::RegisterGameObj(g_AudioListener))
-				&& Check(AK::SoundEngine::RegisterGameObj(g_AudioEmitter))
-				&& Check(AK::SoundEngine::SetDefaultListeners(&g_AudioListener, 1))
+				&& Check(AK::SoundEngine::RegisterGameObj(AudioGameObject::Listener))
+				&& Check(AK::SoundEngine::RegisterGameObj(AudioGameObject::GlobalEmitter))
+				&& Check(AK::SoundEngine::SetDefaultListeners(&AudioGameObject::Listener, 1))
 				&& Check(AK::SoundEngine::LoadBank("Init.bnk", initBank));
 		}
 	}
@@ -212,7 +215,7 @@ namespace GameEngine::AudioSystem
 		assert(g_Initialized);
 		assert(name != nullptr);
 
-		AkPlayingID id = AK::SoundEngine::PostEvent(name, g_AudioEmitter);
+		AkPlayingID id = AK::SoundEngine::PostEvent(name, AudioGameObject::GlobalEmitter);
 		if (id == AK_INVALID_PLAYING_ID)
 		{
 			Core::Console::PrintDebug("Wwise: PostEvent failed for {}", name);
