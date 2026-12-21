@@ -181,7 +181,7 @@ namespace GameEngine::AudioSystem
 		g_Banks.emplace(bankName, bank);
 
 		Core::Console::PrintDebug(
-			"[Wwise] Loaded bank: {}. ID = {}\n",
+			"[Wwise] Loaded bank: {}. ID = {}",
 			bankName,
 			bank
 		);
@@ -213,9 +213,7 @@ namespace GameEngine::AudioSystem
 		AkPlayingID id = AK::SoundEngine::PostEvent(name, g_AudioEmitter);
 		if (id == AK_INVALID_PLAYING_ID)
 		{
-			Core::Console::PrintDebug("Wwise: PostEvent failed for ");
-			Core::Console::PrintDebug(name);
-			Core::Console::PrintDebug("\n");
+			Core::Console::PrintDebug("Wwise: PostEvent failed for {}", name);
 		}
 		return id;
 	}
