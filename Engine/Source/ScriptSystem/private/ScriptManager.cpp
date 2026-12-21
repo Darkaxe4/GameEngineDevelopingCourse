@@ -1,3 +1,4 @@
+#include <AudioBindings.h>
 #include <flecs_lua.h>
 #include <lua.hpp>
 
@@ -19,6 +20,7 @@ namespace GameEngine::ScriptSystem
 		lua_State* L = ecs_lua_get_state(m_World);
 
 		luaL_openlibs(L);
+		RegisterAudioBindings(L);
 
 		AddScript("Physics.lua");
 	}

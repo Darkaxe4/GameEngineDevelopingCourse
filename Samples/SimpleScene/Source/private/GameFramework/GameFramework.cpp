@@ -1,3 +1,4 @@
+#include <AudioManager.h>
 #include <Camera.h>
 #include <DefaultGeometry.h>
 #include <ecsControl.h>

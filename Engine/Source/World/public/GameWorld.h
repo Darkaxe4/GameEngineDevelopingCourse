@@ -4,6 +4,7 @@
 #include <World/export.h>
 
 #include <Level.h>
+#include <AudioManager.h>
 
 namespace GameEngine::World
 {
@@ -24,10 +25,16 @@ namespace GameEngine::World
 		void LoadCurrentLevel();
 		void UnloadCurrentLevel();
 
+		void LoadLevelAudio();
+		void UnloadLevelAudio();
+
 	private:
 		flecs::world m_World;
 
 		std::optional<Level> m_CurrentLevel = std::nullopt;
+
+		AudioSystem::AudioManager::PlayingID m_AmbientPlayingID = 0;
+		bool m_SoundBankLoaded = false;
 
 		static GameWorld* m_Instance;
 	};

@@ -1,3 +1,5 @@
+#include <AudioManager.h>
+#include <FileSystem.h>
 #include <Camera.h>
 #include <DefaultGeometry.h>
 #include <EntityManager.h>
@@ -21,8 +23,16 @@ namespace GameEngine
 		GUI::GUIContext::GetInstance()->PlatformInit();
 
 		m_EntityManager = std::make_unique<EntitySystem::EntityManager>(m_renderThread.get());
+		assert(AudioSystem::AudioManager::GetInstance()->Init());
 		m_GameFramework = std::make_unique<GameFramework>(m_EntityManager->GetWorld());
 		m_ScriptManager = std::make_unique<ScriptSystem::ScriptManager>(m_EntityManager->GetWorld());
+	}
+
+	Game::~Game()
+	{
+		m_ScriptManager.reset();
+		m_GameFramework.reset();
+		AudioSystem::AudioManager::GetInstance()->Shutdown();
 	}
 
 	void Game::Run()
@@ -57,6 +67,7 @@ namespace GameEngine
 		m_EntityManager->Update(dt);
 		m_ScriptManager->Update(dt);
 		m_GameFramework->Update(dt);
+		AudioSystem::AudioManager::GetInstance()->Update();
 
 		// Should be updated last since a lot of logic is binned to the input handler
 		Core::InputHandler::GetInstance()->Update(dt);

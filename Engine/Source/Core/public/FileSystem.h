@@ -28,12 +28,14 @@ namespace GameEngine
 			inline Path GetShaderPath(const std::string& path) const;
 			inline Path GetConfigPath(const std::string& path) const;
 			inline Path GetScriptsPath(const std::string& path) const;
+			inline Path GetAudioPath(const std::string& path) const;
 
 		private:
 			Path m_root;
 			Path m_shadersRoot;
 			Path m_configsRoot;
 			Path m_scriptsRoot;
+			Path m_audioRoot;
 		};
 
 		extern CORE_API FileSystem::Ptr g_FileSystem;

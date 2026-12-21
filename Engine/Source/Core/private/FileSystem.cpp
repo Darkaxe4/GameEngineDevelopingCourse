@@ -12,6 +12,7 @@ namespace GameEngine::Core
 		m_shadersRoot = m_root / "Shaders";
 		m_configsRoot = m_root / "Configs";
 		m_scriptsRoot = m_root / "Scripts";
+		m_audioRoot	= m_root / "Audio";
 	}
 
 	FileSystem::Path FileSystem::GetFilePath(const std::string& path) const
@@ -32,6 +33,11 @@ namespace GameEngine::Core
 	FileSystem::Path FileSystem::GetScriptsPath(const std::string& path) const
 	{
 		return m_scriptsRoot / path;
+	}
+
+	FileSystem::Path FileSystem::GetAudioPath(const std::string& path) const
+	{
+		return m_audioRoot / path;
 	}
 
 	FileSystem::Ptr FileSystem::Create(const std::string& root)

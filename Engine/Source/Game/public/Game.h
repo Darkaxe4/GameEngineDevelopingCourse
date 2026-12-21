@@ -17,6 +17,7 @@ namespace GameEngine
 		Game(
 			std::function<bool()> PlatformLoopFunc
 		);
+		~Game();
 
 	public:
 		void Run();

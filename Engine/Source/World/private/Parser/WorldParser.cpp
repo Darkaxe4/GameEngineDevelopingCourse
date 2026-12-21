@@ -31,6 +31,22 @@ namespace GameEngine::World
 		std::string levelName = levelNameAttr->Value();
 		Level newLevel(levelName);
 
+		const tinyxml2::XMLAttribute* soundBankAttr =
+			levelChild->FindAttribute("soundbank");
+
+		if (soundBankAttr != nullptr)
+		{
+			newLevel.SetSoundBank(soundBankAttr->Value());
+		}
+
+		const tinyxml2::XMLAttribute* ambientAttr =
+			levelChild->FindAttribute("ambient");
+
+		if (ambientAttr != nullptr)
+		{
+			newLevel.SetAmbient(ambientAttr->Value());
+		}
+
 		tinyxml2::XMLElement* entityElem = levelChild->FirstChildElement("entity");
 
 		while (entityElem)
