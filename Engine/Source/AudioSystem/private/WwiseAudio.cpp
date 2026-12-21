@@ -101,7 +101,7 @@ namespace GameEngine::AudioSystem
 			g_Initialized = Start();
 			if (!g_Initialized)
 			{
-				assert(!"Could not initialize the Sound Engine.");
+				throw "Fatal: Could not initialize the Sound Engine.";
 				Shutdown();
 			}
 		}
