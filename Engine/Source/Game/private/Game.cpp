@@ -23,7 +23,7 @@ namespace GameEngine
 		GUI::GUIContext::GetInstance()->PlatformInit();
 
 		m_EntityManager = std::make_unique<EntitySystem::EntityManager>(m_renderThread.get());
-		AudioSystem::AudioManager::GetInstance()->Init(Core::g_FileSystem->GetFilePath("Audio/Banks"));
+		AudioSystem::AudioManager::GetInstance()->Init();
 		m_GameFramework = std::make_unique<GameFramework>(m_EntityManager->GetWorld());
 		m_ScriptManager = std::make_unique<ScriptSystem::ScriptManager>(m_EntityManager->GetWorld());
 	}

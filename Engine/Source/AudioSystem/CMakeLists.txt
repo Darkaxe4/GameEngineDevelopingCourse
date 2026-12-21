@@ -1,24 +1,36 @@
+# Get all files
+file(GLOB PRIVATE_FILES
+	private/*.h
+	private/*.cpp
+)
+file(GLOB PUBLIC_FILES
+	public/*.h
+)
+
+# Add library
 include(GenerateExportHeader)
 add_library(AudioSystem SHARED)
 generate_export_header(AudioSystem EXPORT_FILE_NAME export.h EXPORT_MACRO_NAME AUDIO_SYSTEM_API)
+
 set_target_properties(AudioSystem PROPERTIES FOLDER "Engine")
-target_include_directories(AudioSystem PUBLIC public ${CMAKE_CURRENT_BINARY_DIR}/..)
 
+# Wwise SDK
 set(WWISESDK "$ENV{WWISESDK}" CACHE PATH "Wwise 2024.1.3.8749 SDK directory")
+
+if (NOT WINDOWS OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+	message(FATAL_ERROR "AudioSystem requires Windows and MSVC x64")
+endif()
+
 if (NOT EXISTS "${WWISESDK}/include/AK/SoundEngine/Common/AkSoundEngine.h")
-	message(FATAL_ERROR "Set WWISESDK to the SDK folder of Wwise 2024.1.3.8749")
+	message(FATAL_ERROR "Set WWISESDK to the Wwise SDK directory")
 endif()
 
-if (NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
-	message(FATAL_ERROR "AudioSystem requires MSVC x64 for Wwise")
-endif()
-
-set(SOUND_ENGINE "${WWISESDK}/samples/SoundEngine")
 set(WWISE_PLATFORM "x64_vc170" CACHE STRING "Wwise Windows platform folder")
 set(WWISE_LIB "${WWISESDK}/${WWISE_PLATFORM}")
+set(SOUND_ENGINE "${WWISESDK}/samples/SoundEngine")
 
-# Use the SDK sample implementation for loose banks and streamed media.
-set(IO_SOURCES)
+# Wwise low-level I/O
+set(PLATFORM_PRIVATE_FILES)
 foreach(IO_FILE
 	AkFileLocationBase.cpp
 	AkFilePackage.cpp
@@ -28,42 +40,97 @@ foreach(IO_FILE
 	AkDefaultIOHookDeferred.cpp
 )
 	if (EXISTS "${SOUND_ENGINE}/Win32/${IO_FILE}")
-		list(APPEND IO_SOURCES "${SOUND_ENGINE}/Win32/${IO_FILE}")
-	elseif (EXISTS "${SOUND_ENGINE}/Common/${IO_FILE}")
-		list(APPEND IO_SOURCES "${SOUND_ENGINE}/Common/${IO_FILE}")
+		list(APPEND PLATFORM_PRIVATE_FILES "${SOUND_ENGINE}/Win32/${IO_FILE}")
 	else()
-		message(FATAL_ERROR "Missing Wwise SDK sample: ${IO_FILE} under ${SOUND_ENGINE}")
+		list(APPEND PLATFORM_PRIVATE_FILES "${SOUND_ENGINE}/Common/${IO_FILE}")
 	endif()
 endforeach()
 
-target_sources(AudioSystem PRIVATE
-	public/AudioManager.h
-	private/AudioManager.cpp
-	private/WwiseAudio.cpp
-	${IO_SOURCES}
+set_source_files_properties(${PLATFORM_PRIVATE_FILES} PROPERTIES
+	SKIP_PRECOMPILE_HEADERS ON
+	COMPILE_OPTIONS "/W0"
 )
-set_source_files_properties(${IO_SOURCES} PROPERTIES COMPILE_OPTIONS "/W0")
+
+# Wwise libraries
+set(WWISE_LIBRARIES debug "${WWISE_LIB}/Debug/lib/CommunicationCentral.lib")
+
+foreach(LIB
+	AkSoundEngine
+	AkMemoryMgr
+	AkStreamMgr
+	AkMusicEngine
+	AkVorbisDecoder
+	AkOpusDecoder
+)
+	list(APPEND WWISE_LIBRARIES
+		debug "${WWISE_LIB}/Debug/lib/${LIB}.lib"
+		optimized "${WWISE_LIB}/Release/lib/${LIB}.lib"
+	)
+endforeach()
+
+foreach(LIB IN LISTS WWISE_LIBRARIES)
+	if (LIB MATCHES "[.]lib$" AND NOT EXISTS "${LIB}")
+		message(FATAL_ERROR "Missing Wwise library: ${LIB}")
+	endif()
+endforeach()
+
+target_compile_definitions(AudioSystem
+	PRIVATE
+		AudioSystem_EXPORTS
+		UNICODE
+		_UNICODE
+		NOMINMAX
+		$<$<CONFIG:Release>:AK_OPTIMIZED>
+)
+
+# Set sources
+target_sources(AudioSystem
+	PRIVATE ${PRIVATE_FILES}
+	PRIVATE ${PUBLIC_FILES}
+	PRIVATE ${PLATFORM_PRIVATE_FILES}
+)
+
+# Include directories
+target_include_directories(AudioSystem
+	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/public
+	PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/private
+)
+
 target_include_directories(AudioSystem SYSTEM PRIVATE
 	"${WWISESDK}/include"
 	"${SOUND_ENGINE}/Common"
 	"${SOUND_ENGINE}/Win32"
 )
-target_compile_definitions(AudioSystem PRIVATE UNICODE _UNICODE NOMINMAX
-	$<$<CONFIG:Release>:AK_OPTIMIZED>)
-set(WWISE_LIBRARIES AkSoundEngine AkMemoryMgr AkStreamMgr AkMusicEngine AkVorbisDecoder AkOpusDecoder)
-foreach(CONFIG Debug Release)
-	set(CONFIG_LIBRARIES ${WWISE_LIBRARIES})
-	if (CONFIG STREQUAL "Debug")
-		list(APPEND CONFIG_LIBRARIES CommunicationCentral)
-	endif()
-	foreach(LIB IN LISTS CONFIG_LIBRARIES)
-		set(FILE_PATH "${WWISE_LIB}/${CONFIG}/lib/${LIB}.lib")
-		if (NOT EXISTS "${FILE_PATH}")
-			message(FATAL_ERROR "Missing Wwise library: ${FILE_PATH}")
-		endif()
-		target_link_libraries(AudioSystem PRIVATE "$<$<CONFIG:${CONFIG}>:${FILE_PATH}>")
-	endforeach()
-endforeach()
-target_link_libraries(AudioSystem PRIVATE winmm ws2_32 msacm32 dsound dxguid ole32 uuid avrt
-	$<$<CONFIG:Debug>:iphlpapi>
+
+target_link_libraries(AudioSystem PRIVATE
+	Core
+	${WWISE_LIBRARIES}
+	winmm
+	ws2_32
+	ole32
+	avrt
+	debug iphlpapi
+)
+
+target_precompile_headers(AudioSystem
+	PRIVATE
+		<unordered_map>
+		<vector>
+		<string>
+		<cassert>
+		<format>
+		<functional>
+		<thread>
+		<mutex>
+		<condition_variable>
+		<tuple>
+		<utility>
+		<cstdint>
+		<limits>
+		<chrono>
+		<filesystem>
+		<bitset>
+		<queue>
+		<stack>
+		<semaphore>
 )

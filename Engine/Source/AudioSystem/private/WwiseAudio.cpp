@@ -9,10 +9,8 @@
 #include <AK/Plugin/AkOpusDecoderFactory.h>
 #include <AkFilePackageLowLevelIODeferred.h>
 
-#include <cstdio>
-#include <unordered_map>
-#include <string>
-#include <windows.h>
+#include <FileSystem.h>
+#include <Debug/Console.h>
 
 namespace GameEngine::AudioSystem
 {
@@ -23,6 +21,8 @@ namespace GameEngine::AudioSystem
 
 		CAkFilePackageLowLevelIODeferred g_IO;
 		std::unordered_map<std::string, AkBankID> g_Banks;
+		
+		
 		bool g_MemoryReady = false;
 		bool g_StreamReady = false;
 		bool g_IOReady = false;
@@ -30,38 +30,19 @@ namespace GameEngine::AudioSystem
 		bool g_MusicReady = false;
 		bool g_Initialized = false;
 
-		bool Check(AKRESULT result, const char* operation)
+		bool Check(AKRESULT result)
 		{
-			if (result == AK_Success)
-			{
-				return true;
-			}
-
-			char message[512];
-			std::snprintf(message, sizeof(message), "Wwise: %s failed (AKRESULT %d)\n",
-				operation, static_cast<int>(result));
-			OutputDebugStringA(message);
-			return false;
+			return result == AK_Success;
 		}
 
-		template <typename IOHook>
-		AKRESULT SetBankPath(IOHook& io, const AkOSChar* path)
-		{
-			if constexpr (requires { io.SetBasePath(path); })
-			{
-				return io.SetBasePath(path);
-			}
-			else
-			{
-				return io.AddBasePath(path);
-			}
-		}
 
-		bool Start(const std::filesystem::path& bankPath)
+		bool Start()
 		{
+			const Core::FileSystem::Path bankPath = Core::g_FileSystem->GetAudioPath("Banks") / "";
+
 			AkMemSettings memorySettings;
 			AK::MemoryMgr::GetDefaultSettings(memorySettings);
-			g_MemoryReady = Check(AK::MemoryMgr::Init(&memorySettings), "MemoryMgr::Init");
+			g_MemoryReady = Check(AK::MemoryMgr::Init(&memorySettings));
 			if (!g_MemoryReady)
 			{
 				return false;
@@ -72,14 +53,19 @@ namespace GameEngine::AudioSystem
 			g_StreamReady = AK::StreamMgr::Create(streamSettings) != nullptr;
 			if (!g_StreamReady)
 			{
-				OutputDebugStringA("Wwise: StreamMgr::Create failed\n");
+				Core::Console::PrintDebug("Wwise: StreamMgr::Create failed\n");
 				return false;
 			}
 
 			AkDeviceSettings deviceSettings;
 			AK::StreamMgr::GetDefaultDeviceSettings(deviceSettings);
-			g_IOReady = Check(g_IO.Init(deviceSettings), "IO::Init");
-			if (!g_IOReady || !Check(SetBankPath(g_IO, bankPath.c_str()), "SetBasePath"))
+			g_IOReady = Check(g_IO.Init(deviceSettings));
+			if (!g_IOReady)
+			{
+				return false;
+			}
+
+			if (!Check(g_IO.SetBasePath(bankPath.c_str())))
 			{
 				return false;
 			}
@@ -88,27 +74,27 @@ namespace GameEngine::AudioSystem
 			AkPlatformInitSettings platformSettings;
 			AK::SoundEngine::GetDefaultInitSettings(settings);
 			AK::SoundEngine::GetDefaultPlatformInitSettings(platformSettings);
-			g_SoundReady = Check(AK::SoundEngine::Init(&settings, &platformSettings), "SoundEngine::Init");
+			g_SoundReady = Check(AK::SoundEngine::Init(&settings, &platformSettings));
 			if (!g_SoundReady)
 			{
 				return false;
 			}
 
-			g_MusicReady = Check(AK::MusicEngine::Init(nullptr), "MusicEngine::Init");
+			g_MusicReady = Check(AK::MusicEngine::Init(nullptr));
 			AkBankID initBank = AK_INVALID_BANK_ID;
 			return g_MusicReady
-				&& Check(AK::SoundEngine::RegisterGameObj(Listener), "Register listener")
-				&& Check(AK::SoundEngine::RegisterGameObj(Emitter), "Register emitter")
-				&& Check(AK::SoundEngine::SetDefaultListeners(&Listener, 1), "SetDefaultListeners")
-				&& Check(AK::SoundEngine::LoadBank("Init.bnk", initBank), "Init.bnk");
+				&& Check(AK::SoundEngine::RegisterGameObj(Listener))
+				&& Check(AK::SoundEngine::RegisterGameObj(Emitter))
+				&& Check(AK::SoundEngine::SetDefaultListeners(&Listener, 1))
+				&& Check(AK::SoundEngine::LoadBank("Init.bnk", initBank));
 		}
 	}
 
-	bool AudioManager::Init(const std::filesystem::path& bankPath)
+	bool AudioManager::Init()
 	{
 		if (!g_Initialized)
 		{
-			g_Initialized = Start(bankPath / "");
+			g_Initialized = Start();
 			if (!g_Initialized)
 			{
 				Shutdown();
@@ -171,45 +157,41 @@ namespace GameEngine::AudioSystem
 
 	bool AudioManager::LoadBank(const char* name)
 	{
-		if (!g_Initialized || !name || !*name)
-		{
-			return false;
-		}
-
+		assert(g_Initialized);
+		assert(name != nullptr);
 		std::string bankName(name);
-		if (!bankName.ends_with(".bnk"))
-		{
-			bankName += ".bnk";
-		}
+		assert(bankName.ends_with(".bnk"));
+
 		if (g_Banks.contains(bankName))
 		{
 			return true;
 		}
 
 		AkBankID bank = AK_INVALID_BANK_ID;
-		if (!Check(AK::SoundEngine::LoadBank(bankName.c_str(), bank), name))
+		if (!Check(AK::SoundEngine::LoadBank(bankName.c_str(), bank)))
 		{
 			return false;
 		}
 
 		g_Banks.emplace(bankName, bank);
+
+		Core::Console::PrintDebug(
+			"[Wwise] Loaded bank: {}. ID = {}\n",
+			bankName,
+			bank
+		);
 		return true;
 	}
 
 	bool AudioManager::UnloadBank(const char* name)
 	{
-		if (!g_Initialized || !name || !*name)
-		{
-			return false;
-		}
-
+		assert(g_Initialized);
+		assert(name != nullptr);
 		std::string bankName(name);
-		if (!bankName.ends_with(".bnk"))
-		{
-			bankName += ".bnk";
-		}
+		assert(bankName.ends_with(".bnk"));
+
 		std::unordered_map<std::string, AkBankID>::iterator bank = g_Banks.find(bankName);
-		if (bank == g_Banks.end() || !Check(AK::SoundEngine::UnloadBank(bank->second, nullptr), name))
+		if (bank == g_Banks.end() || !Check(AK::SoundEngine::UnloadBank(bank->second, nullptr)))
 		{
 			return false;
 		}
@@ -220,24 +202,23 @@ namespace GameEngine::AudioSystem
 
 	AudioManager::PlayingID AudioManager::PostEvent(const char* name)
 	{
-		if (!g_Initialized || !name || !*name)
-		{
-			return 0;
-		}
+		assert(g_Initialized);
+		assert(name != nullptr);
 
 		AkPlayingID id = AK::SoundEngine::PostEvent(name, Emitter);
 		if (id == AK_INVALID_PLAYING_ID)
 		{
-			OutputDebugStringA("Wwise: PostEvent failed for ");
-			OutputDebugStringA(name);
-			OutputDebugStringA("\n");
+			Core::Console::PrintDebug("Wwise: PostEvent failed for ");
+			Core::Console::PrintDebug(name);
+			Core::Console::PrintDebug("\n");
 		}
 		return id;
 	}
 
 	void AudioManager::Stop(PlayingID playingID, int fadeMilliseconds)
 	{
-		if (g_Initialized && playingID != 0 && fadeMilliseconds >= 0)
+		assert (g_Initialized);
+		if (playingID != 0 && fadeMilliseconds >= 0)
 		{
 			AK::SoundEngine::ExecuteActionOnPlayingID(AK::SoundEngine::AkActionOnEventType_Stop, playingID, fadeMilliseconds);
 		}

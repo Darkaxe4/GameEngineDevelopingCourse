@@ -1,8 +1,6 @@
 #pragma once
 
 #include <AudioSystem/export.h>
-#include <cstdint>
-#include <filesystem>
 
 namespace GameEngine::AudioSystem
 {
@@ -16,7 +14,7 @@ namespace GameEngine::AudioSystem
 		AudioManager(const AudioManager&) = delete;
 		AudioManager& operator=(const AudioManager&) = delete;
 
-		bool Init(const std::filesystem::path& bankPath);
+		bool Init();
 		void Shutdown();
 		bool IsInitialized() const;
 		void Update();
