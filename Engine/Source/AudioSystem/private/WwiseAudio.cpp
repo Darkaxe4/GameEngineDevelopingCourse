@@ -16,8 +16,8 @@ namespace GameEngine::AudioSystem
 {
 	namespace
 	{
-		constexpr AkGameObjectID Listener = 1;
-		constexpr AkGameObjectID Emitter = 2;
+		constexpr AkGameObjectID g_AudioListener = 1;
+		constexpr AkGameObjectID g_AudioEmitter = 2;
 
 		CAkFilePackageLowLevelIODeferred g_IO;
 		std::unordered_map<std::string, AkBankID> g_Banks;
@@ -45,6 +45,7 @@ namespace GameEngine::AudioSystem
 			g_MemoryReady = Check(AK::MemoryMgr::Init(&memorySettings));
 			if (!g_MemoryReady)
 			{
+				assert( ! "Could not create the memory manager.");
 				return false;
 			}
 
@@ -53,7 +54,7 @@ namespace GameEngine::AudioSystem
 			g_StreamReady = AK::StreamMgr::Create(streamSettings) != nullptr;
 			if (!g_StreamReady)
 			{
-				Core::Console::PrintDebug("Wwise: StreamMgr::Create failed\n");
+				assert( ! "Could not create the stream manager.");
 				return false;
 			}
 
@@ -62,11 +63,13 @@ namespace GameEngine::AudioSystem
 			g_IOReady = Check(g_IO.Init(deviceSettings));
 			if (!g_IOReady)
 			{
+				assert(!"Could not initialize the IO System.");
 				return false;
 			}
 
 			if (!Check(g_IO.SetBasePath(bankPath.c_str())))
 			{
+				assert(!"Could not set the path to soundbanks.");
 				return false;
 			}
 
@@ -77,15 +80,16 @@ namespace GameEngine::AudioSystem
 			g_SoundReady = Check(AK::SoundEngine::Init(&settings, &platformSettings));
 			if (!g_SoundReady)
 			{
+				assert(!"Could not initialize the Sound Engine.");
 				return false;
 			}
 
 			g_MusicReady = Check(AK::MusicEngine::Init(nullptr));
 			AkBankID initBank = AK_INVALID_BANK_ID;
 			return g_MusicReady
-				&& Check(AK::SoundEngine::RegisterGameObj(Listener))
-				&& Check(AK::SoundEngine::RegisterGameObj(Emitter))
-				&& Check(AK::SoundEngine::SetDefaultListeners(&Listener, 1))
+				&& Check(AK::SoundEngine::RegisterGameObj(g_AudioListener))
+				&& Check(AK::SoundEngine::RegisterGameObj(g_AudioEmitter))
+				&& Check(AK::SoundEngine::SetDefaultListeners(&g_AudioListener, 1))
 				&& Check(AK::SoundEngine::LoadBank("Init.bnk", initBank));
 		}
 	}
@@ -205,7 +209,7 @@ namespace GameEngine::AudioSystem
 		assert(g_Initialized);
 		assert(name != nullptr);
 
-		AkPlayingID id = AK::SoundEngine::PostEvent(name, Emitter);
+		AkPlayingID id = AK::SoundEngine::PostEvent(name, g_AudioEmitter);
 		if (id == AK_INVALID_PLAYING_ID)
 		{
 			Core::Console::PrintDebug("Wwise: PostEvent failed for ");
